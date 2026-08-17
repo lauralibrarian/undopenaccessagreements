@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UND Read &amp; Publish Impact Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:      #009A44;
+    --green-dark: #00753A;
+    --green-mid:  #33AD66;
+    --green-lt:   #5FBE85;
+    --green-pale: #DDF0E6;
+    --black:      #1A1A1A;
+    --gray:       #AEAEAE;
+    --gray-dark:  #6B6B6B;
+    --gray-pale:  #F4F4F4;
+    --white:      #FFFFFF;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--black);
+    background: var(--white);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,h2,h3,.eyebrow,.kpi-num,.tab-btn{ font-family:'Oswald', Arial, sans-serif; }
+
+  /* ---------- header ---------- */
+  header.top{
+    background: var(--green-dark);
+    background-image: linear-gradient(135deg, var(--green-dark) 0%, var(--green) 60%, var(--green-mid) 100%);
+    color: var(--white);
+    padding: 36px 5vw 30px;
+    position: relative;
+    overflow:hidden;
+  }
+  header.top::after{
+    content:"";
+    position:absolute; right:-60px; top:-60px;
+    width:260px; height:260px; border-radius:50%;
+    background: rgba(255,255,255,0.06);
+  }
+  header.top::before{
+    content:"";
+    position:absolute; right:40px; bottom:-90px;
+    width:180px; height:180px; border-radius:50%;
+    background: rgba(255,255,255,0.05);
+  }
+  .eyebrow{
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    font-size: 12px;
+    font-weight: 500;
+    color: rgba(255,255,255,0.85);
+    margin: 0 0 8px;
+  }
+  header.top h1{
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin: 0 0 10px;
+    max-width: 900px;
+  }
+  header.top p.sub{
+    font-size: 15px;
+    max-width: 640px;
+    line-height: 1.5;
+    color: rgba(255,255,255,0.92);
+    margin: 0;
+  }
+
+  /* ---------- KPI strip ---------- */
+  .kpi-strip{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--gray);
+    border-bottom: 1px solid var(--gray);
+    margin-bottom: 4px;
+  }
+  .kpi-card{
+    background: var(--white);
+    padding: 22px 22px 18px;
+    position: relative;
+  }
+  .kpi-card .kpi-label{
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--gray-dark);
+    margin: 0 0 6px;
+    font-weight: 600;
+  }
+  .kpi-num{
+    font-size: clamp(22px, 2.6vw, 32px);
+    font-weight: 600;
+    color: var(--green-dark);
+    line-height: 1;
+    margin: 0 0 4px;
+  }
+  .kpi-note{
+    font-size: 11.5px;
+    color: var(--gray-dark);
+  }
+
+  /* ---------- tabs ---------- */
+  nav.tabs{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 18px 5vw 0;
+    border-bottom: 2px solid var(--green-pale);
+  }
+  .tab-btn{
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.4px;
+    color: var(--gray-dark);
+    padding: 10px 18px;
+    border-radius: 6px 6px 0 0;
+    position: relative;
+    top: 2px;
+  }
+  .tab-btn.active{
+    color: var(--green-dark);
+    background: var(--green-pale);
+    border-bottom: 3px solid var(--green);
+  }
+  .tab-btn:hover:not(.active){ color: var(--green); }
+
+  main{ padding: 30px 5vw 60px; max-width: 1180px; margin: 0 auto; }
+  .panel{ display:none; animation: fade .25s ease; }
+  .panel.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+  .section-title{
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    color: var(--black);
+  }
+  .section-desc{
+    font-size: 13.5px;
+    color: var(--gray-dark);
+    margin: 0 0 18px;
+    max-width: 720px;
+    line-height: 1.5;
+  }
+
+  .card{
+    border: 1px solid #E3E3E3;
+    border-radius: 8px;
+    padding: 20px 22px 14px;
+    margin-bottom: 24px;
+    background: var(--white);
+  }
+  .card h3{
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 2px;
+    color: var(--black);
+  }
+  .card .card-sub{
+    font-size: 12px;
+    color: var(--gray-dark);
+    margin: 0 0 12px;
+  }
+  .chart-wrap{ width:100%; position:relative; }
+  canvas{ width:100%; display:block; }
+
+  .legend{
+    display:flex; flex-wrap:wrap; gap: 14px 20px;
+    margin: 10px 0 4px;
+    font-size: 12px;
+  }
+  .legend-item{ display:flex; align-items:center; gap:6px; color: var(--gray-dark); }
+  .swatch{ width:11px; height:11px; border-radius:2px; flex-shrink:0; }
+
+  .grid-2{ display:grid; grid-template-columns: 1.3fr 1fr; gap: 22px; }
+  @media (max-width: 880px){ .grid-2{ grid-template-columns: 1fr; } .kpi-strip{ grid-template-columns: 1fr 1fr; } }
+
+  .dept-list{ list-style:none; margin:0; padding:0; font-size:13px; }
+  .dept-list li{ display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #F0F0F0; }
+  .dept-list li span.n{ color:var(--gray-dark); }
+
+  .hint{ font-size:12px; color: var(--gray-dark); font-style:italic; margin-top:6px; }
+
+  .apc-controls{
+    display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+    margin-bottom: 14px;
+  }
+  .toggle-group{ display:flex; border:1px solid var(--green); border-radius:6px; overflow:hidden; }
+  .toggle-btn{
+    font-family: Arial, sans-serif; font-size:12.5px; font-weight:600;
+    background: var(--white); color: var(--green-dark);
+    border:none; padding:7px 14px; cursor:pointer;
+  }
+  .toggle-btn.active{ background: var(--green); color: var(--white); }
+  .toggle-btn:not(.active):hover{ background: var(--green-pale); }
+  #apcSelect{
+    font-family: Arial, sans-serif; font-size:12.5px; color: var(--black);
+    border:1px solid var(--gray); border-radius:6px; padding:6px 10px;
+    background: var(--white); cursor:pointer;
+  }
+
+  .college-btn{
+    display:block; width:100%; text-align:left;
+    background: var(--gray-pale); border:1px solid #E3E3E3; border-left: 5px solid var(--green);
+    border-radius:5px; padding:10px 12px; margin-bottom:7px; cursor:pointer;
+    font-family: Arial, sans-serif; font-size: 13.5px; color: var(--black);
+  }
+  .college-btn .cb-top{ display:flex; justify-content:space-between; font-weight:600;}
+  .college-btn .cb-count{ color: var(--green-dark); }
+  .college-btn.active{ background: var(--green-pale); }
+  .college-btn:hover{ background: #ECF7F0; }
+
+  footer{
+    padding: 20px 5vw 34px;
+    font-size: 11.5px;
+    color: var(--gray-dark);
+    border-top: 1px solid var(--gray-pale);
+  }
+  footer strong{ color: var(--black); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <p class="eyebrow">UND Library &middot; Collection Strategies</p>
+  <h1>Read &amp; Publish Agreements: Impact Dashboard</h1>
+  <p class="sub" id="headerSub">Loading coverage window&hellip;</p>
+</header>
+
+<div class="kpi-strip" id="kpiStrip"></div>
+
+<nav class="tabs" id="tabs">
+  <button class="tab-btn active" data-tab="overview">Overview</button>
+  <button class="tab-btn" data-tab="apc">APC Savings</button>
+  <button class="tab-btn" data-tab="faculty">OA by Faculty Status</button>
+  <button class="tab-btn" data-tab="pubyear">Publisher &amp; Year</button>
+  <button class="tab-btn" data-tab="college">College &amp; Department</button>
+</nav>
+
+<main>
+
+  <!-- OVERVIEW -->
+  <section class="panel active" id="panel-overview">
+    <p class="section-title">Program overview</p>
+    <p class="section-desc">A snapshot of open access publications produced under UND's Read &amp; Publish agreements &mdash; the article processing charges these agreements have covered, and who is publishing under them.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>APC savings by publisher</h3>
+        <p class="card-sub">Total article processing charges covered, all years combined</p>
+        <div class="chart-wrap"><canvas id="chartOverviewPub" height="300"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Publications by college</h3>
+        <p class="card-sub">Share of total OA publications, all years combined</p>
+        <div class="chart-wrap"><canvas id="chartOverviewCollege" height="300"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APC SAVINGS -->
+  <section class="panel" id="panel-apc">
+    <p class="section-title">Total APC savings by publisher and year</p>
+    <p class="section-desc">Every publication below was published open access at no per-article cost thanks to Read &amp; Publish coverage &mdash; the amounts shown are what UND authors would otherwise have paid in article processing charges.</p>
+    <div class="card">
+      <h3>Total APC savings by publisher</h3>
+      <p class="card-sub">All years combined, ranked highest to lowest</p>
+      <div class="chart-wrap"><canvas id="chartApcTotal" height="260"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>APC savings detail</h3>
+      <p class="card-sub" id="apcDetailSub">Publisher totals for 2025</p>
+      <div class="apc-controls">
+        <div class="toggle-group" id="apcViewToggle">
+          <button class="toggle-btn active" data-view="year" type="button">By year</button>
+          <button class="toggle-btn" data-view="publisher" type="button">By publisher</button>
+        </div>
+        <select id="apcSelect"></select>
+      </div>
+      <div class="chart-wrap"><canvas id="chartApcDetail" height="260"></canvas></div>
+    </div>
+  </section>
+
+  <!-- FACULTY STATUS -->
+  <section class="panel" id="panel-faculty">
+    <p class="section-title">Open access publications by faculty status</p>
+    <p class="section-desc">Which faculty ranks and staff positions are publishing open access under Read &amp; Publish coverage.</p>
+    <div class="card">
+      <h3>Publications by rank / position</h3>
+      <p class="card-sub">Ranked highest to lowest</p>
+      <div class="chart-wrap"><canvas id="chartFaculty" height="320"></canvas></div>
+    </div>
+  </section>
+
+  <!-- PUBLISHER & YEAR -->
+  <section class="panel" id="panel-pubyear">
+    <p class="section-title">Articles published by publisher and year</p>
+    <p class="section-desc">Volume of open access articles published under each Read &amp; Publish agreement, by calendar year.</p>
+    <div class="card">
+      <h3>Article counts by publisher, by year</h3>
+      <div class="chart-wrap"><canvas id="chartCountYear" height="340"></canvas></div>
+      <div class="legend" id="legendCountYear"></div>
+    </div>
+    <div class="card">
+      <h3>Total articles by publisher</h3>
+      <p class="card-sub">All years combined, ranked highest to lowest</p>
+      <div class="chart-wrap"><canvas id="chartCountTotal" height="260"></canvas></div>
+    </div>
+  </section>
+
+  <!-- COLLEGE & DEPARTMENT -->
+  <section class="panel" id="panel-college">
+    <p class="section-title">Publications by college and department</p>
+    <p class="section-desc">Select a college to see its department-level breakdown.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Publications by college</h3>
+        <div id="collegeButtons"></div>
+      </div>
+      <div class="card">
+        <h3 id="deptTitle">Departments</h3>
+        <p class="card-sub" id="deptSub"></p>
+        <div class="chart-wrap"><canvas id="chartDept" height="320"></canvas></div>
+        <p class="hint">Click a different college on the left to update this chart.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <strong>Source:</strong> UND Library Read &amp; Publish tracking data (<span id="footN"></span> records, <span id="footRange"></span>). APC savings reflect list-price article processing charges waived under active Read &amp; Publish agreements. The current calendar year is partial through the data's latest entry and should be read as year-to-date, not a full-year total.
+</footer>
+
+<script>
+const DATA = {"years": [2024, 2025, 2026], "publishers": ["Association for Computing Machinery (ACM)", "Cambridge University Press", "Oxford University Press", "Royal Society of Chemistry (RSC)", "Springer Nature", "Taylor & Francis"], "apc_by_pub_year": {"Association for Computing Machinery (ACM)": [0.0, 2000.0, 0.0], "Cambridge University Press": [3450.0, 14200.0, 0.0], "Oxford University Press": [0.0, 6641.0, 0.0], "Royal Society of Chemistry (RSC)": [0.0, 8394.0, 4173.0], "Springer Nature": [68600.0, 93825.0, 81353.0], "Taylor & Francis": [0.0, 56810.0, 26955.0]}, "apc_by_pub_total": {"Springer Nature": 243778.0, "Taylor & Francis": 83765.0, "Cambridge University Press": 17650.0, "Royal Society of Chemistry (RSC)": 12567.0, "Oxford University Press": 6641.0, "Association for Computing Machinery (ACM)": 2000.0}, "count_by_pub_year": {"Association for Computing Machinery (ACM)": [0, 2, 0], "Cambridge University Press": [1, 4, 0], "Oxford University Press": [0, 3, 0], "Royal Society of Chemistry (RSC)": [0, 2, 1], "Springer Nature": [20, 25, 21], "Taylor & Francis": [0, 16, 8]}, "faculty_rank_counts": {"Assistant Professor": 35, "Graduate Student": 21, "Associate Professor": 19, "Professor": 16, "Researcher": 4, "Other": 2, "Clinical Professor": 2, "Adjunct Professor": 2, "Resident": 1, "Instructor": 1}, "college_counts": {"College of Arts & Sciences": 28, "College of Engineering and Mines": 27, "College of Education and Human Development": 22, "School of Medicine and Health Sciences": 13, "College of Nursing and Professional Disciplines": 9, "College of Business and Public Administration": 3, "John D. Odegard School of Aerospace Sciences": 1}, "college_dept": [{"College": "College of Arts & Sciences", "Department/Division": "Biology", "count": 6}, {"College": "College of Arts & Sciences", "Department/Division": "Chemistry", "count": 2}, {"College": "College of Arts & Sciences", "Department/Division": "Communication", "count": 5}, {"College": "College of Arts & Sciences", "Department/Division": "Criminal Justice", "count": 1}, {"College": "College of Arts & Sciences", "Department/Division": "English", "count": 2}, {"College": "College of Arts & Sciences", "Department/Division": "History", "count": 1}, {"College": "College of Arts & Sciences", "Department/Division": "Mathematics", "count": 3}, {"College": "College of Arts & Sciences", "Department/Division": "Psychology", "count": 6}, {"College": "College of Arts & Sciences", "Department/Division": "Sociology", "count": 2}, {"College": "College of Business and Public Administration", "Department/Division": "Accountancy", "count": 1}, {"College": "College of Business and Public Administration", "Department/Division": "Management", "count": 1}, {"College": "College of Business and Public Administration", "Department/Division": "Marketing", "count": 1}, {"College": "College of Education and Human Development", "Department/Division": "Education, Health & Behavior", "count": 8}, {"College": "College of Education and Human Development", "Department/Division": "Educational Foundations & Research/Education & Human Development", "count": 7}, {"College": "College of Education and Human Development", "Department/Division": "Kinesiology", "count": 1}, {"College": "College of Education and Human Development", "Department/Division": "Teaching & Leadership", "count": 6}, {"College": "College of Engineering and Mines", "Department/Division": "Biomedical Engineering", "count": 2}, {"College": "College of Engineering and Mines", "Department/Division": "CEM Research Institute", "count": 6}, {"College": "College of Engineering and Mines", "Department/Division": "Chemical Engineering", "count": 5}, {"College": "College of Engineering and Mines", "Department/Division": "Civil Engineering", "count": 5}, {"College": "College of Engineering and Mines", "Department/Division": "Geology & Geological Engineering", "count": 4}, {"College": "College of Engineering and Mines", "Department/Division": "School of Electrical Engineering & Computer Science", "count": 5}, {"College": "College of Nursing and Professional Disciplines", "Department/Division": "Nursing", "count": 1}, {"College": "College of Nursing and Professional Disciplines", "Department/Division": "Nutrition & Dietetics", "count": 1}, {"College": "College of Nursing and Professional Disciplines", "Department/Division": "Social Work", "count": 7}, {"College": "John D. Odegard School of Aerospace Sciences", "Department/Division": "Atmospheric Sciences", "count": 1}, {"College": "School of Medicine and Health Sciences", "Department/Division": "Biomedical Sciences", "count": 3}, {"College": "School of Medicine and Health Sciences", "Department/Division": "Counseling Psychology", "count": 1}, {"College": "School of Medicine and Health Sciences", "Department/Division": "Education Resources (SMHS)", "count": 1}, {"College": "School of Medicine and Health Sciences", "Department/Division": "Geriatrics", "count": 1}, {"College": "School of Medicine and Health Sciences", "Department/Division": "Internal Medicine", "count": 2}, {"College": "School of Medicine and Health Sciences", "Department/Division": "Medicine", "count": 2}, {"College": "School of Medicine and Health Sciences", "Department/Division": "Public Health", "count": 2}, {"College": "School of Medicine and Health Sciences", "Department/Division": "Unspecified", "count": 1}], "total_records": 103, "total_apc": 366401.0, "date_min": "2024-01-08", "date_max": "2026-08-14", "n_colleges": 7, "n_departments": 34, "n_publishers": 6};
+
+/* ---------- palette ---------- */
+const PALETTE = ["#00753A","#009A44","#33AD66","#5FBE85","#8ED0A6","#AEAEAE","#6B6B6B","#3F3F3F"];
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const int0  = n => Math.round(n).toLocaleString("en-US");
+
+/* ---------- header / KPIs ---------- */
+document.getElementById('headerSub').textContent =
+  `Covering ${DATA.date_min} through ${DATA.date_max} · ${DATA.n_publishers} publishers · ${DATA.n_colleges} colleges/schools · ${DATA.n_departments} departments`;
+
+const kpis = [
+  { label: "Total APC savings", value: money(DATA.total_apc), note: "list-price value waived" },
+  { label: "OA publications", value: int0(DATA.total_records), note: "under Read & Publish coverage" },
+  { label: "Publishers", value: int0(DATA.n_publishers), note: "active agreements" },
+  { label: "Colleges / schools", value: int0(DATA.n_colleges), note: `${DATA.n_departments} departments represented` },
+];
+document.getElementById('kpiStrip').innerHTML = kpis.map(k => `
+  <div class="kpi-card">
+    <p class="kpi-label">${k.label}</p>
+    <p class="kpi-num">${k.value}</p>
+    <p class="kpi-note">${k.note}</p>
+  </div>`).join('');
+
+document.getElementById('footN').textContent = DATA.total_records;
+document.getElementById('footRange').textContent = `${DATA.date_min} to ${DATA.date_max}`;
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    // redraw charts on tab switch to handle canvas sizing when previously hidden
+    requestAnimationFrame(drawAll);
+  });
+});
+
+/* ================= canvas chart engine ================= */
+function setupCanvas(canvas){
+  const parent = canvas.parentElement;
+  const cssWidth = parent.clientWidth;
+  const cssHeight = canvas.getAttribute('height') ? parseInt(canvas.getAttribute('height')) : 260;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = cssWidth * dpr;
+  canvas.height = cssHeight * dpr;
+  canvas.style.height = cssHeight + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return { ctx, w: cssWidth, h: cssHeight };
+}
+
+function wrapText(ctx, text, maxWidth){
+  const words = text.split(' ');
+  let lines = [], line = '';
+  for(const w of words){
+    const test = line ? line + ' ' + w : w;
+    if(ctx.measureText(test).width > maxWidth && line){
+      lines.push(line); line = w;
+    } else { line = test; }
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+
+/* grouped vertical bar chart: categories on x (e.g. years), multiple series */
+function drawGroupedBars(canvasId, categories, series, opts){
+  opts = opts || {};
+  const fmt = opts.format || int0;
+  const canvas = document.getElementById(canvasId);
+  const {ctx, w, h} = setupCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+
+  const padL = 64, padR = 16, padT = 18, padB = 44;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const maxVal = Math.max(1, ...series.flatMap(s => s.values));
+  const niceMax = niceCeil(maxVal);
+
+  // gridlines + y labels
+  ctx.strokeStyle = "#EDEDED"; ctx.fillStyle = "#6B6B6B";
+  ctx.font = "11px Arial"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  const steps = 4;
+  for(let i=0;i<=steps;i++){
+    const v = niceMax * i/steps;
+    const y = padT + plotH - (v/niceMax)*plotH;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL+plotW, y); ctx.stroke();
+    ctx.fillText(fmt(v), padL - 8, y);
+  }
+
+  const groupW = plotW / categories.length;
+  const barGap = 3;
+  const barW = Math.max(4, (groupW - 14) / series.length - barGap);
+
+  categories.forEach((cat, ci) => {
+    const groupX = padL + ci*groupW + 7;
+    series.forEach((s, si) => {
+      const val = s.values[ci] || 0;
+      const barH = (val/niceMax)*plotH;
+      const x = groupX + si*(barW+barGap);
+      const y = padT + plotH - barH;
+      ctx.fillStyle = s.color;
+      ctx.fillRect(x, y, barW, barH);
+      if(val > 0 && barH > 14){
+        ctx.save();
+        ctx.fillStyle = "#fff";
+        ctx.font = "9px Arial"; ctx.textAlign="center"; ctx.textBaseline="bottom";
+        if(barW > 16) ctx.fillText(fmt(val).replace('$',''), x+barW/2, y+barH-2);
+        ctx.restore();
+      }
+    });
+    // category label
+    ctx.fillStyle = "#1A1A1A";
+    ctx.font = "12px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(cat, groupX + (groupW-14)/2, padT+plotH+10);
+  });
+
+  // axis line
+  ctx.strokeStyle = "#CFCFCF";
+  ctx.beginPath(); ctx.moveTo(padL, padT+plotH); ctx.lineTo(padL+plotW, padT+plotH); ctx.stroke();
+}
+
+function niceCeil(v){
+  if(v <= 0) return 1;
+  const pow = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / pow;
+  let nice;
+  if(n <= 1) nice = 1; else if(n <= 2) nice = 2; else if(n <= 5) nice = 5; else nice = 10;
+  return nice * pow;
+}
+
+/* horizontal bar chart: labels + single value each, sorted as given, colored per-bar */
+function drawHBars(canvasId, labels, values, colors, opts){
+  opts = opts || {};
+  const fmt = opts.format || int0;
+  const canvas = document.getElementById(canvasId);
+  const labelColW = opts.labelColW || 190;
+  // dynamic height based on number of bars
+  const rowH = opts.rowH || 30;
+  const needed = labels.length * rowH + 30;
+  canvas.setAttribute('height', Math.max(needed, 120));
+  const {ctx, w, h} = setupCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+
+  const padL = labelColW, padR = 60, padT = 8, padB = 8;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const maxVal = Math.max(1, ...values);
+  const niceMax = niceCeil(maxVal);
+  const bh = Math.min(rowH-10, (plotH/labels.length) - 8);
+
+  labels.forEach((label, i) => {
+    const rowCenter = padT + (i+0.5) * (plotH/labels.length);
+    const val = values[i];
+    const barW = (val/niceMax) * plotW;
+    // label
+    ctx.fillStyle = "#1A1A1A";
+    ctx.font = "12px Arial"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    const lines = wrapText(ctx, label, padL-14);
+    if(lines.length === 1){
+      ctx.fillText(label, padL-10, rowCenter);
+    } else {
+      ctx.fillText(lines[0], padL-10, rowCenter-7);
+      ctx.fillText(lines[1], padL-10, rowCenter+7);
+    }
+    // bar
+    ctx.fillStyle = Array.isArray(colors) ? colors[i % colors.length] : colors;
+    ctx.fillRect(padL, rowCenter-bh/2, Math.max(barW,2), bh);
+    // value label
+    ctx.fillStyle = "#1A1A1A";
+    ctx.textAlign = "left"; ctx.font = "12px Arial";
+    ctx.fillText(fmt(val), padL + barW + 8, rowCenter);
+  });
+}
+
+/* donut/pie-like simple horizontal 100% stacked bar for share views */
+function drawShareBar(canvasId, labels, values, colors){
+  const canvas = document.getElementById(canvasId);
+  const {ctx, w, h} = setupCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+  const total = values.reduce((a,b)=>a+b,0);
+  const barH = 34;
+  const y = h/2 - barH/2 - 30;
+  let x = 0;
+  labels.forEach((label,i)=>{
+    const segW = (values[i]/total) * w;
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(x, y, segW, barH);
+    x += segW;
+  });
+  // legend below, wrapped
+  let lx = 0, ly = y + barH + 22;
+  ctx.font = "11.5px Arial"; ctx.textBaseline = "middle";
+  labels.forEach((label,i)=>{
+    const pct = Math.round((values[i]/total)*1000)/10;
+    const text = `${label} (${pct}%)`;
+    const tw = ctx.measureText(text).width;
+    if(lx + tw + 26 > w){ lx = 0; ly += 20; }
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fillRect(lx, ly-6, 11, 11);
+    ctx.fillStyle = "#1A1A1A";
+    ctx.textAlign = "left";
+    ctx.fillText(text, lx+16, ly);
+    lx += tw + 26;
+  });
+}
+
+/* ================= build series from DATA ================= */
+// publishers sorted by total desc (for consistent color emphasis)
+const pubTotals = DATA.apc_by_pub_total;
+const pubOrder = Object.keys(pubTotals).sort((a,b)=>pubTotals[b]-pubTotals[a]);
+const pubColor = {}; pubOrder.forEach((p,i)=>pubColor[p]=PALETTE[i % PALETTE.length]);
+
+const collegeOrder = Object.keys(DATA.college_counts).sort((a,b)=>DATA.college_counts[b]-DATA.college_counts[a]);
+const collegeColor = {}; collegeOrder.forEach((c,i)=>collegeColor[c]=PALETTE[i % PALETTE.length]);
+
+const facultyOrder = Object.keys(DATA.faculty_rank_counts).sort((a,b)=>DATA.faculty_rank_counts[b]-DATA.faculty_rank_counts[a]);
+
+function legendHTML(names, colorMap){
+  return names.map(n => `<div class="legend-item"><span class="swatch" style="background:${colorMap[n]}"></span>${n}</div>`).join('');
+}
+
+/* ---------- draw functions per tab ---------- */
+function drawOverview(){
+  drawShareBar('chartOverviewPub', pubOrder, pubOrder.map(p=>pubTotals[p]), pubOrder.map(p=>pubColor[p]));
+  drawShareBar('chartOverviewCollege', collegeOrder, collegeOrder.map(c=>DATA.college_counts[c]), collegeOrder.map(c=>collegeColor[c]));
+}
+
+function drawApc(){
+  drawHBars('chartApcTotal', pubOrder, pubOrder.map(p=>pubTotals[p]), pubOrder.map(p=>pubColor[p]), { format: money, labelColW: 210 });
+  drawApcDetail();
+}
+
+/* ---------- APC detail: toggle between "by year" and "by publisher" ---------- */
+let apcView = 'year';                 // 'year' | 'publisher'
+let apcYearSel = (DATA.years.includes(2025) ? 2025 : DATA.years[DATA.years.length-1]);
+let apcPubSel = pubOrder[0];
+
+function populateApcSelect(){
+  const sel = document.getElementById('apcSelect');
+  if(apcView === 'year'){
+    sel.innerHTML = DATA.years.map(y => `<option value="${y}"${y===apcYearSel?' selected':''}>${y}</option>`).join('');
+  } else {
+    sel.innerHTML = pubOrder.map(p => `<option value="${encodeURIComponent(p)}"${p===apcPubSel?' selected':''}>${p}</option>`).join('');
+  }
+}
+
+function drawApcDetail(){
+  const sub = document.getElementById('apcDetailSub');
+  if(apcView === 'year'){
+    const yi = DATA.years.indexOf(apcYearSel);
+    const values = pubOrder.map(p => DATA.apc_by_pub_year[p][yi] || 0);
+    sub.textContent = `Publisher totals for ${apcYearSel}`;
+    drawHBars('chartApcDetail', pubOrder, values, pubOrder.map(p=>pubColor[p]), { format: money, labelColW: 210 });
+  } else {
+    const values = DATA.apc_by_pub_year[apcPubSel];
+    sub.textContent = `${apcPubSel} — savings by year`;
+    drawHBars('chartApcDetail', DATA.years.map(String), values, pubColor[apcPubSel], { format: money, labelColW: 210 });
+  }
+}
+
+document.getElementById('apcViewToggle').addEventListener('click', (e) => {
+  const btn = e.target.closest('.toggle-btn');
+  if(!btn) return;
+  apcView = btn.dataset.view;
+  document.querySelectorAll('#apcViewToggle .toggle-btn').forEach(b=>b.classList.toggle('active', b===btn));
+  populateApcSelect();
+  drawApcDetail();
+});
+
+document.getElementById('apcSelect').addEventListener('change', (e) => {
+  const val = e.target.value;
+  if(apcView === 'year'){ apcYearSel = parseInt(val,10); }
+  else { apcPubSel = decodeURIComponent(val); }
+  drawApcDetail();
+});
+
+populateApcSelect();
+
+function drawFaculty(){
+  const vals = facultyOrder.map(f => DATA.faculty_rank_counts[f]);
+  drawHBars('chartFaculty', facultyOrder, vals, "#009A44", { format: int0, labelColW: 190 });
+}
+
+function drawPubYear(){
+  const series = pubOrder.map(p => ({ name:p, color:pubColor[p], values: DATA.count_by_pub_year[p] }));
+  drawGroupedBars('chartCountYear', DATA.years.map(String), series, { format: int0 });
+  document.getElementById('legendCountYear').innerHTML = legendHTML(pubOrder, pubColor);
+
+  const totalCounts = {};
+  pubOrder.forEach(p => totalCounts[p] = DATA.count_by_pub_year[p].reduce((a,b)=>a+b,0));
+  drawHBars('chartCountTotal', pubOrder, pubOrder.map(p=>totalCounts[p]), pubOrder.map(p=>pubColor[p]), { format: int0, labelColW: 210 });
+}
+
+let selectedCollege = collegeOrder[0];
+function drawCollegeButtons(){
+  const el = document.getElementById('collegeButtons');
+  el.innerHTML = collegeOrder.map(c => `
+    <button class="college-btn${c===selectedCollege ? ' active':''}" data-college="${encodeURIComponent(c)}" style="border-left-color:${collegeColor[c]}">
+      <span class="cb-top"><span>${c}</span><span class="cb-count">${DATA.college_counts[c]}</span></span>
+    </button>`).join('');
+  el.querySelectorAll('.college-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedCollege = decodeURIComponent(btn.dataset.college);
+      drawCollegeButtons();
+      drawDeptChart();
+    });
+  });
+}
+
+function drawDeptChart(){
+  const rows = DATA.college_dept.filter(r => r.College === selectedCollege).sort((a,b)=>b.count-a.count);
+  document.getElementById('deptTitle').textContent = "Departments — " + selectedCollege;
+  document.getElementById('deptSub').textContent = `${rows.reduce((a,r)=>a+r.count,0)} publications across ${rows.length} department${rows.length===1?'':'s'}`;
+  drawHBars('chartDept', rows.map(r=>r['Department/Division']), rows.map(r=>r.count), collegeColor[selectedCollege], { format: int0, labelColW: 210, rowH: 28 });
+}
+
+function drawAll(){
+  drawOverview();
+  drawApc();
+  drawFaculty();
+  drawPubYear();
+  drawCollegeButtons();
+  drawDeptChart();
+}
+
+drawAll();
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawAll, 150);
+});
+</script>
+</body>
+</html>
